@@ -1,0 +1,745 @@
+<% layout("/layouts/boilerplate") %>
+
+<style>
+  .host-dash-header {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.75rem 2rem;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+  }
+  .kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .badge-onboarding {
+    font-size: 0.8rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 20px;
+  }
+  .id-mono {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    background: #f8f9fa;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid #e9ecef;
+    display: inline-block;
+    max-width: 130px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  .table-custom th {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    font-weight: 600;
+    border-top: none;
+  }
+  .table-custom td {
+    vertical-align: middle;
+    font-size: 0.88rem;
+  }
+  .summary-pill {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border: 1px solid #ebebeb;
+  }
+  .reconcile-action-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.25rem 1.75rem;
+    border: 1px solid #ebebeb;
+  }
+  .btn-brand-primary {
+    background-color: #fe424d;
+    border-color: #fe424d;
+    color: #ffffff;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .btn-brand-primary:hover {
+    background-color: #e0323c;
+    border-color: #e0323c;
+    color: #ffffff;
+  }
+</style>
+
+<div class="container my-4">
+  
+  <!-- Alert Banner Placeholder for Async Operations -->
+  <div id="payoutAlertContainer"></div>
+
+  <!-- 1. HOST HEADER & ACCOUNT STATUS -->
+  <div class="host-dash-header shadow-sm border mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="fw-bold mb-0" style="color: #222222;">Host Earnings & Payout Management</h2>
+        </div>
+        <p class="text-muted mb-0">
+          Welcome back, <strong class="text-dark"><%= host.username || "Host" %></strong> (<%= host.email %>)
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <!-- Onboarding Operational Badge -->
+        <% if (host.hostOnboardingStatus === "active") { %>
+          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 badge-onboarding">
+            <i class="fa-solid fa-circle-check me-1"></i> Razorpay Route Active
+          </span>
+        <% } else if (host.hostOnboardingStatus === "pending") { %>
+          <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 badge-onboarding">
+            <i class="fa-solid fa-clock me-1"></i> Onboarding Pending
+          </span>
+        <% } else if (host.hostOnboardingStatus === "rejected") { %>
+          <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 badge-onboarding">
+            <i class="fa-solid fa-circle-xmark me-1"></i> Onboarding Rejected
+          </span>
+        <% } else { %>
+          <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 badge-onboarding">
+            <i class="fa-solid fa-circle-info me-1"></i> Payouts Held in Platform
+          </span>
+        <% } %>
+
+        <!-- Linked Account ID -->
+        <% if (host.razorpay_account_id) { %>
+          <span class="badge bg-light text-dark border px-3 py-2 rounded-pill" title="Linked Razorpay Account ID">
+            <i class="fa-solid fa-building-columns me-1 text-muted"></i> Account: <code><%= host.razorpay_account_id %></code>
+          </span>
+        <% } else { %>
+          <span class="badge bg-light text-muted border px-3 py-2 rounded-pill">
+            <i class="fa-solid fa-link-slash me-1"></i> No Linked Account
+          </span>
+        <% } %>
+        <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-3 py-1 fw-semibold" data-bs-toggle="modal" data-bs-target="#hostOnboardingModal">
+          <i class="fa-solid fa-link me-1"></i> <%= host.hasLinkedAccount ? 'Update Payout Account' : 'Connect Payout Account' %>
+        </button>
+      </div>
+    </div>
+
+    <!-- Onboarding Inactive Notice -->
+    <% if (host.hostOnboardingStatus !== "active") { %>
+      <div class="alert alert-warning border-warning border-opacity-25 rounded-3 mt-3 mb-0 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 py-2 px-3" style="font-size: 0.88rem;">
+        <div class="d-flex align-items-center gap-2">
+          <i class="fa-solid fa-triangle-exclamation text-warning fs-5"></i>
+          <div>
+            <strong>Payout Routing Notice:</strong> Your Razorpay Route account is currently <em><%= host.hostOnboardingStatus.replace('_', ' ') %></em>. Payout transfers are safely retained in the platform master balance until linked account activation is complete.
+          </div>
+        </div>
+        <button type="button" class="btn btn-sm btn-dark rounded-pill px-3 flex-shrink-0" data-bs-toggle="modal" data-bs-target="#hostOnboardingModal">
+          Link Account Now
+        </button>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Host Razorpay Onboarding Modal -->
+  <div class="modal fade" id="hostOnboardingModal" tabindex="-1" aria-labelledby="hostOnboardingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content rounded-4 border-0 shadow">
+        <form action="/host/onboarding" method="POST" class="needs-validation" novalidate>
+          <div class="modal-header border-bottom-0 pb-0">
+            <h5 class="modal-title fw-bold" id="hostOnboardingModalLabel">
+              <i class="fa-solid fa-building-columns me-2 text-danger"></i>Razorpay Route Payout Account
+            </h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <p class="text-muted small mb-3">
+              Enter your Razorpay Linked Account ID (starting with <code>acc_</code>) to receive automated 90% host payouts directly upon booking confirmation.
+            </p>
+            <div class="mb-3">
+              <label for="razorpay_account_id" class="form-label fw-semibold">Razorpay Linked Account ID</label>
+              <input
+                type="text"
+                class="form-control"
+                id="razorpay_account_id"
+                name="razorpay_account_id"
+                placeholder="acc_xxxxxxxxxxxxxx"
+                pattern="^acc_[A-Za-z0-9]+$"
+                required
+              />
+              <div class="invalid-feedback">Please enter a valid Razorpay Linked Account ID starting with acc_.</div>
+            </div>
+          </div>
+          <div class="modal-footer border-top-0 pt-0">
+            <button type="button" class="btn btn-outline-secondary rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-brand-primary rounded-pill px-4">Save &amp; Activate</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PRIMARY FINANCIAL KPI CARDS -->
+  <div class="row g-3 mb-4">
+    <!-- Total Net Host Earnings -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Net Host Earnings</span>
+          <div class="kpi-icon bg-success bg-opacity-10 text-success">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1" style="color: #222222;">₹<%= (metrics.totalNetEarnings || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">90% Net host share of active bookings</span>
+      </div>
+    </div>
+
+    <!-- Total Gross Booking Value -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Total Gross Revenue</span>
+          <div class="kpi-icon text-white" style="background-color: #fe424d;">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1" style="color: #222222;">₹<%= (metrics.totalGross || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Total guest payments processed</span>
+      </div>
+    </div>
+
+    <!-- Processed Route Payouts -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Processed Payouts</span>
+          <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+            <i class="fa-solid fa-paper-plane"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1 text-primary">₹<%= (metrics.processedPayouts || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Transferred to linked Razorpay account</span>
+      </div>
+    </div>
+
+    <!-- Pending / Held Payouts -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Pending / Held</span>
+          <div class="kpi-icon bg-warning bg-opacity-10 text-warning">
+            <i class="fa-solid fa-hourglass-half"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1 text-warning">₹<%= (metrics.pendingPayouts || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Retained in platform master balance</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. PAYOUT RECONCILIATION & BATCH ACTION BAR -->
+  <div class="reconcile-action-card shadow-sm mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <h6 class="fw-bold mb-1" style="color: #222222;">
+          <i class="fa-solid fa-shield-halved text-primary me-2"></i>Payout Reconciliation Engine
+        </h6>
+        <p class="text-muted small mb-0">
+          Audit and synchronize pending payouts, failed transfers, and Razorpay Route transaction states in real time.
+        </p>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <button id="btnProcessPending" class="btn btn-brand-primary rounded-pill px-4 py-2 shadow-sm d-flex align-items-center gap-2" <%= (metrics.pendingPayouts > 0 || metrics.failedTransfers > 0) ? "" : "" %>>
+          <i class="fa-solid fa-rotate"></i>
+          <span>Process Pending Payouts</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. SECONDARY FINANCIAL & RESERVATION SUMMARY -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">PLATFORM FEE</span>
+        <strong class="fs-6 text-dark">₹<%= (metrics.totalCommission || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">CONFIRMED STAYS</span>
+        <strong class="fs-6 text-success"><%= metrics.confirmedBookings || 0 %> bookings</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">CANCELLED STAYS</span>
+        <strong class="fs-6 text-muted"><%= metrics.cancelledBookings || 0 %> bookings</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">REFUNDED VOLUME</span>
+        <strong class="fs-6 text-secondary">₹<%= (metrics.refundedVolume || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">REVERSED TRANSFERS</span>
+        <strong class="fs-6 text-secondary">₹<%= (metrics.reversedTransfers || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">FAILED TRANSFERS</span>
+        <strong class="fs-6 text-danger">₹<%= (metrics.failedTransfers || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. LISTING-WISE PERFORMANCE & MONTHLY REVENUE -->
+  <div class="row g-4 mb-4">
+    <!-- Listing-wise Performance Table -->
+    <div class="col-12 col-lg-8">
+      <div class="card shadow-sm border rounded-4 h-100">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" style="color: #222222;">Listing-Wise Performance</h5>
+            <span class="badge bg-light text-muted border px-2 py-1"><%= listings.length %> Listings</span>
+          </div>
+
+          <% if (listingPerformance && listingPerformance.length > 0) { %>
+            <div class="table-responsive">
+              <table class="table table-custom table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Listing</th>
+                    <th class="text-center">Bookings</th>
+                    <th class="text-end">Gross Revenue</th>
+                    <th class="text-end">Commission</th>
+                    <th class="text-end">Host Net</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% for (const item of listingPerformance) { %>
+                    <tr>
+                      <td>
+                        <div class="d-flex align-items-center">
+                          <% if (item.image) { %>
+                            <img src="<%= item.image %>" class="rounded-3 me-2" alt="Listing" style="width: 42px; height: 42px; object-fit: cover;">
+                          <% } else { %>
+                            <div class="rounded-3 bg-light border d-flex align-items-center justify-content-center me-2" style="width: 42px; height: 42px;">
+                              <i class="fa-solid fa-house text-muted"></i>
+                            </div>
+                          <% } %>
+                          <div>
+                            <strong class="d-block text-dark text-truncate" style="max-width: 180px;"><%= item.title %></strong>
+                            <small class="text-muted"><%= item.location %>, <%= item.country %></small>
+                          </div>
+                        </div>
+                      </td>
+                      <td class="text-center">
+                        <span class="badge bg-light text-dark border px-2 py-1"><%= item.bookingCount %></span>
+                      </td>
+                      <td class="text-end fw-semibold">₹<%= (item.grossVolume || 0).toLocaleString("en-IN") %></td>
+                      <td class="text-end text-muted">₹<%= (item.platformCommission || 0).toLocaleString("en-IN") %></td>
+                      <td class="text-end fw-bold text-success">₹<%= (item.hostEarnings || 0).toLocaleString("en-IN") %></td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="text-center py-5 text-muted">
+              <i class="fa-solid fa-house-chimney mb-3 fs-1 text-black-50"></i>
+              <p class="mb-0">No listing earnings available yet.</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Revenue Summary -->
+    <div class="col-12 col-lg-4">
+      <div class="card shadow-sm border rounded-4 h-100">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3" style="color: #222222;">Monthly Trend</h5>
+          <% if (monthlyRevenue && monthlyRevenue.length > 0) { %>
+            <div class="table-responsive">
+              <table class="table table-custom table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Month</th>
+                    <th class="text-center">Stays</th>
+                    <th class="text-end">Earnings</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% for (const monthData of monthlyRevenue) { %>
+                    <tr>
+                      <td><strong class="text-dark"><%= monthData.monthName || `${monthData.month}/${monthData.year}` %></strong></td>
+                      <td class="text-center"><span class="badge bg-light text-dark border"><%= monthData.bookingCount %></span></td>
+                      <td class="text-end fw-bold text-success">₹<%= (monthData.hostEarnings || 0).toLocaleString("en-IN") %></td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="text-center py-5 text-muted">
+              <i class="fa-solid fa-calendar-days mb-3 fs-1 text-black-50"></i>
+              <p class="mb-0">No monthly revenue data available yet.</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. DETAILED SETTLEMENT & BOOKING LEDGER -->
+  <div class="card shadow-sm border rounded-4 mb-4">
+    <div class="card-body p-4">
+      <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
+        <div>
+          <h5 class="fw-bold mb-0" style="color: #222222;">Settlement & Reconciliation Ledger</h5>
+          <small class="text-muted">Authoritative financial audit log of customer payments, commissions, Route transfers, reversals, and sync status</small>
+        </div>
+        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">
+          <%= bookings.length %> Total Records
+        </span>
+      </div>
+
+      <% if (bookings && bookings.length > 0) { %>
+        <div class="table-responsive">
+          <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Booking Ref</th>
+                <th>Listing</th>
+                <th>Guest</th>
+                <th>Stay Dates</th>
+                <th class="text-end">Gross</th>
+                <th class="text-end">Fee</th>
+                <th class="text-end">Host Net</th>
+                <th class="text-center">Payment</th>
+                <th class="text-center">Transfer</th>
+                <th>Payment ID</th>
+                <th>Transfer / Reversal ID</th>
+                <th class="text-center">Reconciliation</th>
+                <th class="text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const b of bookings) { %>
+                <tr>
+                  <!-- Booking Ref / ID -->
+                  <td>
+                    <span class="id-mono" title="<%= b._id %>">
+                      #<%= b._id.toString().slice(-6) %>
+                    </span>
+                    <br>
+                    <small class="text-muted" style="font-size: 0.72rem;">
+                      <%= b.createdAt ? new Date(b.createdAt).toLocaleDateString("en-IN") : "—" %>
+                    </small>
+                  </td>
+
+                  <!-- Listing Title -->
+                  <td>
+                    <strong class="d-block text-dark text-truncate" style="max-width: 130px;" title="<%= b.listing?.title || 'Listing' %>">
+                      <%= b.listing ? b.listing.title : "Unknown Property" %>
+                    </strong>
+                  </td>
+
+                  <!-- Guest -->
+                  <td>
+                    <span class="text-dark"><%= b.user ? b.user.username : "Guest" %></span>
+                  </td>
+
+                  <!-- Stay Dates -->
+                  <td>
+                    <small class="text-muted d-block" style="font-size: 0.78rem; white-space: nowrap;">
+                      <%= b.checkIn ? new Date(b.checkIn).toLocaleDateString("en-IN", { month: 'short', day: 'numeric' }) : "" %> - 
+                      <%= b.checkOut ? new Date(b.checkOut).toLocaleDateString("en-IN", { month: 'short', day: 'numeric' }) : "" %>
+                    </small>
+                    <small class="text-muted" style="font-size: 0.72rem;"><%= b.guests || 1 %> <%= (b.guests == 1) ? "guest" : "guests" %></small>
+                  </td>
+
+                  <!-- Gross Total -->
+                  <td class="text-end fw-semibold">₹<%= (b.totalPrice || 0).toLocaleString("en-IN") %></td>
+
+                  <!-- Platform Commission -->
+                  <td class="text-end text-muted">₹<%= (b.platformCommission || 0).toLocaleString("en-IN") %></td>
+
+                  <!-- Host Share -->
+                  <td class="text-end fw-bold text-success">₹<%= (b.hostPayout || 0).toLocaleString("en-IN") %></td>
+
+                  <!-- Payment Status Badge -->
+                  <td class="text-center">
+                    <% if (b.paymentStatus === "completed") { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">Completed</span>
+                    <% } else if (b.paymentStatus === "pending") { %>
+                      <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">Pending</span>
+                    <% } else if (b.paymentStatus === "refunded") { %>
+                      <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1" title="<%= b.refundedAt ? 'Refunded: ' + new Date(b.refundedAt).toLocaleString('en-IN') : '' %>">Refunded</span>
+                      <% if (b.refundedAt) { %>
+                        <div class="text-muted" style="font-size: 0.68rem;"><%= new Date(b.refundedAt).toLocaleDateString("en-IN") %></div>
+                      <% } %>
+                    <% } else if (b.paymentStatus === "failed") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1">Failed</span>
+                    <% } else { %>
+                      <span class="badge bg-light text-muted border rounded-pill px-2 py-1"><%= b.paymentStatus %></span>
+                    <% } %>
+                  </td>
+
+                  <!-- Transfer Status Badge -->
+                  <td class="text-center">
+                    <% if (b.transferStatus === "processed") { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1" title="<%= b.transferProcessedAt ? 'Processed: ' + new Date(b.transferProcessedAt).toLocaleString('en-IN') : '' %>">Processed</span>
+                      <% if (b.transferProcessedAt) { %>
+                        <div class="text-muted" style="font-size: 0.68rem;"><%= new Date(b.transferProcessedAt).toLocaleDateString("en-IN") %></div>
+                      <% } %>
+                    <% } else if (b.transferStatus === "pending") { %>
+                      <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">Pending</span>
+                    <% } else if (b.transferStatus === "failed") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1" title="<%= b.transferFailedAt ? 'Failed: ' + new Date(b.transferFailedAt).toLocaleString('en-IN') : '' %>">Failed</span>
+                      <% if (b.transferFailureReason) { %>
+                        <div class="text-danger text-truncate" style="max-width: 110px; font-size: 0.68rem;" title="<%= b.transferFailureReason %>">
+                          <i class="fa-solid fa-triangle-exclamation"></i> <%= b.transferFailureReason %>
+                        </div>
+                      <% } %>
+                    <% } else if (b.transferStatus === "reversed") { %>
+                      <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1" title="<%= b.reversalProcessedAt ? 'Reversed: ' + new Date(b.reversalProcessedAt).toLocaleString('en-IN') : '' %>">Reversed</span>
+                      <% if (b.reversalProcessedAt) { %>
+                        <div class="text-muted" style="font-size: 0.68rem;"><%= new Date(b.reversalProcessedAt).toLocaleDateString("en-IN") %></div>
+                      <% } %>
+                    <% } else { %>
+                      <span class="badge bg-light text-muted border rounded-pill px-2 py-1"><%= b.transferStatus %></span>
+                    <% } %>
+                  </td>
+
+                  <!-- Razorpay Payment ID -->
+                  <td>
+                    <% if (b.razorpay_payment_id) { %>
+                      <span class="id-mono" title="<%= b.razorpay_payment_id %>"><%= b.razorpay_payment_id %></span>
+                    <% } else { %>
+                      <span class="text-muted">—</span>
+                    <% } %>
+                  </td>
+
+                  <!-- Razorpay Transfer ID / Reversal ID -->
+                  <td>
+                    <% if (b.razorpay_transfer_id) { %>
+                      <span class="id-mono d-block mb-1" title="<%= b.razorpay_transfer_id %>"><%= b.razorpay_transfer_id %></span>
+                    <% } %>
+                    <% if (b.razorpay_reversal_id) { %>
+                      <span class="id-mono text-muted d-block" title="Reversal ID: <%= b.razorpay_reversal_id %>">
+                        <i class="fa-solid fa-arrow-rotate-left me-1"></i><%= b.razorpay_reversal_id %>
+                      </span>
+                    <% } else if (!b.razorpay_transfer_id) { %>
+                      <span class="text-muted">—</span>
+                    <% } %>
+                  </td>
+
+                  <!-- Reconciliation Status Badge -->
+                  <td class="text-center">
+                    <% if (b.payoutReconciliationStatus === "flagged") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1" title="Anomaly or failure requiring review">
+                        <i class="fa-solid fa-flag me-1"></i> Flagged
+                      </span>
+                    <% } else if (b.payoutReconciliationStatus === "pending_sync" || (b.transferStatus === "pending" && b.paymentStatus === "completed")) { %>
+                      <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1" title="Awaiting payout processing or sync">
+                        <i class="fa-solid fa-arrows-rotate me-1"></i> Sync Needed
+                      </span>
+                    <% } else { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1" title="Fully matched with Razorpay">
+                        <i class="fa-solid fa-check me-1"></i> Matched
+                      </span>
+                    <% } %>
+                  </td>
+
+                  <!-- Reconcile Action Button -->
+                  <td class="text-center">
+                    <% if (b.transferStatus === "pending" || b.transferStatus === "failed" || b.payoutReconciliationStatus === "pending_sync" || b.payoutReconciliationStatus === "flagged") { %>
+                      <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1 btn-reconcile" data-booking-id="<%= b._id %>" title="Reconcile payout state with Razorpay">
+                        <i class="fa-solid fa-rotate me-1"></i> Reconcile
+                      </button>
+                    <% } else { %>
+                      <span class="text-muted small" title="Audit state in sync">
+                        <i class="fa-solid fa-circle-check text-success"></i> Synced
+                      </span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="text-center py-5 text-muted">
+          <i class="fa-solid fa-receipt mb-3 fs-1 text-black-50"></i>
+          <p class="mb-0">No booking transactions recorded yet.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+</div>
+
+<!-- Client-Side Vanilla JS for Secure Async Payout Reconciliation Actions -->
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const alertContainer = document.getElementById("payoutAlertContainer");
+
+    function showAlert(type, title, message) {
+      if (!alertContainer) return;
+      const alertHtml = `
+        <div class="alert alert-${type} alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+          <div class="d-flex align-items-center gap-2">
+            <i class="fa-solid ${type === 'success' ? 'fa-circle-check text-success' : 'fa-triangle-exclamation text-danger'} fs-5"></i>
+            <div>
+              <strong>${title}</strong> ${message}
+            </div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+      `;
+      alertContainer.innerHTML = alertHtml;
+      alertContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    // 1. Process Pending Payouts Action Handler
+    const btnProcessPending = document.getElementById("btnProcessPending");
+    if (btnProcessPending) {
+      btnProcessPending.addEventListener("click", async function (e) {
+        e.preventDefault();
+
+        const confirmAction = confirm(
+          "Are you sure you want to audit and process all eligible pending payouts for your active listings?"
+        );
+        if (!confirmAction) return;
+
+        const originalBtnContent = btnProcessPending.innerHTML;
+        btnProcessPending.disabled = true;
+        btnProcessPending.innerHTML = `<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Processing...`;
+
+        try {
+          const response = await fetch("/host/payouts/process-pending", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            }
+          });
+
+          const data = await response.json();
+
+          if (response.ok && data.success) {
+            showAlert(
+              "success",
+              "Payouts Processed:",
+              `Audited ${data.totalChecked} booking(s). Eligible: ${data.eligible}, Reconciled: ${data.reconciled}, Flagged: ${data.flagged}, Skipped: ${data.skipped}.`
+            );
+            setTimeout(() => {
+              window.location.reload();
+            }, 1200);
+          } else {
+            showAlert(
+              "warning",
+              "Reconciliation Notice:",
+              data.message || "Could not complete pending payout reconciliation."
+            );
+            btnProcessPending.disabled = false;
+            btnProcessPending.innerHTML = originalBtnContent;
+          }
+        } catch (err) {
+          showAlert(
+            "danger",
+            "Error:",
+            "Something went wrong while communicating with the server. Please try again."
+          );
+          btnProcessPending.disabled = false;
+          btnProcessPending.innerHTML = originalBtnContent;
+        }
+      });
+    }
+
+    // 2. Individual Booking Reconciliation Action Handler
+    const reconcileButtons = document.querySelectorAll(".btn-reconcile");
+    reconcileButtons.forEach(function (btn) {
+      btn.addEventListener("click", async function (e) {
+        e.preventDefault();
+        const bookingId = btn.getAttribute("data-booking-id");
+        if (!bookingId) return;
+
+        const originalBtnContent = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
+
+        try {
+          const response = await fetch(`/host/payouts/${encodeURIComponent(bookingId)}/reconcile`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            }
+          });
+
+          const data = await response.json();
+
+          if (response.status === 200 && data.success) {
+            showAlert(
+              "success",
+              "Reconciliation Complete:",
+              `Booking #${bookingId.slice(-6)} state reconciled successfully (Payment: ${data.paymentStatus}, Transfer: ${data.transferStatus}).`
+            );
+            setTimeout(() => {
+              window.location.reload();
+            }, 1000);
+          } else if (response.status === 409) {
+            showAlert(
+              "warning",
+              "Discrepancy Flagged:",
+              `Booking #${bookingId.slice(-6)} has been flagged for review: ${data.reason || 'Financial mismatch detected.'}`
+            );
+            btn.disabled = false;
+            btn.innerHTML = originalBtnContent;
+          } else if (response.status === 403) {
+            showAlert("danger", "Unauthorized:", "You are not authorized to reconcile this booking.");
+            btn.disabled = false;
+            btn.innerHTML = originalBtnContent;
+          } else if (response.status === 404) {
+            showAlert("danger", "Not Found:", "The requested booking record does not exist.");
+            btn.disabled = false;
+            btn.innerHTML = originalBtnContent;
+          } else {
+            showAlert(
+              "danger",
+              "Reconciliation Failed:",
+              data.message || "Failed to reconcile booking with Razorpay."
+            );
+            btn.disabled = false;
+            btn.innerHTML = originalBtnContent;
+          }
+        } catch (err) {
+          showAlert(
+            "danger",
+            "Network Error:",
+            "Unable to reach the server. Please check your connection and try again."
+          );
+          btn.disabled = false;
+          btn.innerHTML = originalBtnContent;
+        }
+      });
+    });
+  });
+</script>

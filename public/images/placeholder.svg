@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" fill="none">
+  <rect width="800" height="500" fill="#F3F4F6"/>
+  <rect x="280" y="150" width="240" height="170" rx="16" fill="#E5E7EB"/>
+  <path d="M310 290L375 220L425 270L455 240L490 290H310Z" fill="#9CA3AF"/>
+  <circle cx="355" cy="195" r="18" fill="#9CA3AF"/>
+  <text x="400" y="365" text-anchor="middle" fill="#6B7280" font-family="system-ui, -apple-system, sans-serif" font-size="20" font-weight="600">StayGenie — Image Unavailable</text>
+</svg>

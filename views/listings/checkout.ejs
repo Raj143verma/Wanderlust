@@ -7,7 +7,7 @@
         <!-- LEFT SIDE -->
         <div class="col-md-7 col-lg-8 mb-4 pe-lg-4">
           <div class="card border-0 shadow-sm rounded-4 h-100 p-3">
-            <img src="<%= listing.image.url %>" class="card-img-top rounded-3" alt="Listing Image" style="height: 300px; object-fit: cover;">
+            <img src="<%= (listing.image && listing.image.url) ? listing.image.url : '/images/placeholder.svg' %>" onerror="this.onerror=null;this.src='/images/placeholder.svg';" class="card-img-top rounded-3" alt="Listing Image" style="height: 300px; object-fit: cover;">
             <div class="card-body px-1">
               <h5 class="card-title fw-bold fs-4"><%= listing.title %></h5>
               <p class="card-text text-muted mb-1"><i class="bi bi-geo-alt-fill"></i> <%= listing.location %>, <%= listing.country %></p>
@@ -53,7 +53,7 @@
                 <span>₹<%= totalPrice.toLocaleString("en-IN") %></span>
               </div>
 
-              <button class="btn btn-danger w-100 py-3 mt-4 rounded-3 text-white fw-bold fs-5" style="border-radius: 8px !important;">Pay Now</button>
+              <button id="payNowBtn" type="button" class="btn btn-danger w-100 py-3 mt-4 rounded-3 text-white fw-bold fs-5" style="border-radius: 8px !important;">Pay Now</button>
             </div>
           </div>
         </div>
@@ -92,3 +92,133 @@
     </div>
   </div>
 </div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+  const payNowBtn = document.getElementById("payNowBtn");
+  const listingId = "<%= listing._id %>";
+  const checkIn = "<%= checkInRaw %>";
+  const checkOut = "<%= checkOutRaw %>";
+  const guests = "<%= guests %>";
+  const razorpayKeyId = "<%= razorpayKeyId %>";
+
+  console.log("checkout variables:", { listingId, checkIn, checkOut, guests, razorpayKeyId });
+
+  if (payNowBtn) {
+    payNowBtn.addEventListener("click", async () => {
+      try {
+        console.log("Starting create-order request", { listingId, checkIn, checkOut, guests });
+        const response = await fetch(`/listings/${listingId}/create-order`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            checkIn,
+            checkOut,
+            guests
+          })
+        });
+
+        const data = await response.json();
+        console.log("create-order response status:", response.status, response.statusText);
+        console.log("create-order response data:", data);
+
+        if (!data.success) {
+          console.error("create-order failed", {
+            status: response.status,
+            statusText: response.statusText,
+            response: data,
+            backendMessage: data.message || data.error || null
+          });
+          alert(data.message || "Payment failed.");
+          return;
+        }
+
+        const options = {
+          key: razorpayKeyId,
+          amount: data.order.amount,
+          currency: data.order.currency,
+          name: "StayGenie",
+          description: "Booking Payment",
+          order_id: data.order.id,
+          display: {
+            blocks: {
+              upi: {
+                name: "UPI",
+                instruments: [{ method: "upi" }]
+              },
+              card: {
+                name: "Debit/Credit Cards",
+                instruments: [{ method: "card" }]
+              },
+              netbanking: {
+                name: "Net Banking",
+                instruments: [{ method: "netbanking" }]
+              }
+            },
+            sequence: ["upi", "card", "netbanking"],
+            preferences: {
+              show_default_blocks: false
+            }
+          },
+          handler: async function (response) {
+            try {
+              console.log("Starting verify-payment request", {
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_signature: response.razorpay_signature,
+                bookingDetails: data.bookingDetails
+              });
+              const verifyResponse = await fetch(`/listings/${listingId}/verify-payment`, {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                  razorpay_order_id: response.razorpay_order_id,
+                  razorpay_payment_id: response.razorpay_payment_id,
+                  razorpay_signature: response.razorpay_signature,
+                  bookingDetails: data.bookingDetails
+                })
+              });
+
+              const verifyData = await verifyResponse.json();
+              console.log("verify-payment response status:", verifyResponse.status, verifyResponse.statusText);
+              console.log("verify-payment response data:", verifyData);
+
+              if (verifyData.success) {
+                window.location.href = `/listings/${listingId}`;
+              } else {
+                console.error("verify-payment failed", {
+                  status: verifyResponse.status,
+                  statusText: verifyResponse.statusText,
+                  response: verifyData
+                });
+                alert(verifyData.message || "Payment failed.");
+              }
+            } catch (error) {
+              console.error("verify-payment error:", error);
+              alert("Payment failed.");
+            }
+          },
+          theme: {
+            color: "#dc3545"
+          }
+        };
+
+        console.log("Razorpay options:", options);
+        console.log("Razorpay key id:", razorpayKeyId);
+        const rzp = new Razorpay(options);
+        rzp.on("payment.failed", function (response) {
+          console.error("razorpay payment.failed event", response);
+          alert("Payment failed");
+        });
+        rzp.open();
+      } catch (error) {
+        console.error("create-order error:", error);
+        alert("Payment failed.");
+      }
+    });
+  }
+</script>

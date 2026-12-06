@@ -3,21 +3,24 @@
   background-color: #ff385c;
   color: white;
   border-radius: 25px;
-  padding: 0 1rem;
+  padding: 0 1rem 0 1rem;
+
 }
 .search-btn:hover {
   background-color: #ff385c;
   color: white;
+   
 }
 .search-btn i {
-  cursor: pointer;
+cursor: pointer;
   display: inline;
   margin-right: 0.5rem;
+
 }
 .search-input {
   border-radius: 25px;
   border: 1px solid #ccc;
-  padding: 0.5rem 3rem;
+  padding: 0.5rem 3rem 0.5rem 3rem;
   width: 250px;
   max-width: 100%;
   box-sizing: border-box;
@@ -31,12 +34,10 @@
     gap: 0.5rem;
     width: 100%;
   }
-
   .navbar .search-input {
     width: 100%;
     margin-right: 0;
   }
-
   .navbar .search-btn {
     width: 100%;
     padding: 0.65rem 1rem;
@@ -60,13 +61,14 @@
       <div class="navbar-nav">
         <a class="nav-link" href="/listings">Explore</a>
         </div>
-         <div class="navbar-nav ms-auto">
-          <form class="d-flex" role="search" onsubmit="event.preventDefault();">
-      <input class="form-control me-2 search-input" type="search" placeholder="Search " aria-label="Search"/>
-      <button class="btn search-btn" type="submit">
-        <i class="fa-solid fa-magnifying-glass"></i>Search</button>
-    </form>
-         </div>
+          <div class="navbar-nav ms-auto">
+            <form class="d-flex" role="search" action="/listings" method="GET">
+              <input class="form-control me-2 search-input" type="search" name="q" placeholder="Search " aria-label="Search" value="<%= typeof searchQuery !== 'undefined' && searchQuery ? searchQuery : '' %>"/>
+              <button class="btn search-btn" type="submit">
+                <i class="fa-solid fa-magnifying-glass"></i>Search
+              </button>
+            </form>
+          </div>
          <div class="navbar-nav ms-auto">
            <a class="nav-link" href="/listings/new">StayGenie your home</a>
         <% if (!currentUser) { %>
@@ -74,6 +76,15 @@
         <a class="nav-link" href="/login"><b>Log in</b></a>
         <% } %>
        <% if (currentUser) { %>
+        <% if (currentUser.isAdmin || !currentUser.isHost) { %>
+        <a class="nav-link" href="/bookings"><b>My Trips</b></a>
+        <% } %>
+        <% if (currentUser.isAdmin || currentUser.isHost) { %>
+        <a class="nav-link" href="/host/dashboard"><b>Host Dashboard</b></a>
+        <% } %>
+        <% if (currentUser.isAdmin) { %>
+        <a class="nav-link text-danger" href="/admin/dashboard"><i class="fa-solid fa-shield-halved me-1"></i><b>Admin</b></a>
+        <% } %>
         <a class="nav-link" href="/logout"><b>Log out</b></a>
         <% } %>
       </div>

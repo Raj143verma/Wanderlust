@@ -60,3 +60,19 @@ module.exports.isReviewAuthor = async (req, res, next) => {
     }
     next();
 };
+
+module.exports.isAdmin = (req, res, next) => {
+    if (!req.isAuthenticated()) {
+        req.session.redirectUrl = req.originalUrl;
+        req.flash("error", "You must be logged in to access the Platform Administration Dashboard!");
+        return res.redirect("/login");
+    }
+    if (!req.user || !req.user.isAdmin) {
+        req.flash("error", "Access denied: Platform Administrator privileges required.");
+        return res.status(403).render("error", {
+            statusCode: 403,
+            message: "Forbidden: You do not have permission to access the Platform Administration Dashboard."
+        });
+    }
+    next();
+};

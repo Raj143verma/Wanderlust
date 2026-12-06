@@ -1,0 +1,426 @@
+<% layout("/layouts/boilerplate") %>
+
+<style>
+  .admin-dash-header {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.75rem 2rem;
+  }
+  .kpi-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.5rem;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .kpi-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.08) !important;
+  }
+  .kpi-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+  }
+  .badge-onboarding {
+    font-size: 0.8rem;
+    padding: 0.4rem 0.75rem;
+    border-radius: 20px;
+  }
+  .id-mono {
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    background: #f8f9fa;
+    padding: 0.2rem 0.45rem;
+    border-radius: 4px;
+    border: 1px solid #e9ecef;
+    display: inline-block;
+    max-width: 140px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+  }
+  .table-custom th {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6c757d;
+    font-weight: 600;
+    border-top: none;
+  }
+  .table-custom td {
+    vertical-align: middle;
+    font-size: 0.88rem;
+  }
+  .summary-pill {
+    background: #ffffff;
+    border-radius: 0.75rem;
+    padding: 0.85rem 1.25rem;
+    border: 1px solid #ebebeb;
+  }
+  .category-bar-label {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: #333333;
+  }
+</style>
+
+<div class="container my-4">
+
+  <!-- 1. ADMIN HEADER -->
+  <div class="admin-dash-header shadow-sm border mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h2 class="fw-bold mb-0" style="color: #222222;">
+            <i class="fa-solid fa-shield-halved text-danger me-2"></i>Platform Administration
+          </h2>
+        </div>
+        <p class="text-muted mb-0">
+          StayGenie platform overview and operational monitoring &bull; Administrator: <strong class="text-dark"><%= adminUser.username %></strong> (<%= adminUser.email %>)
+        </p>
+      </div>
+
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 badge-onboarding">
+          <i class="fa-solid fa-lock me-1"></i> Full Platform Oversight
+        </span>
+        <span class="badge bg-light text-muted border px-3 py-2 rounded-pill">
+          <i class="fa-regular fa-clock me-1"></i> Read-Only View
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PRIMARY FINANCIAL & INVENTORY KPI CARDS -->
+  <div class="row g-3 mb-4">
+    <!-- Gross Booking Volume -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Gross Booking Volume</span>
+          <div class="kpi-icon text-white" style="background-color: #fe424d;">
+            <i class="fa-solid fa-receipt"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1" style="color: #222222;">₹<%= (financialMetrics.grossBookingVolume || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Confirmed &amp; paid guest volume</span>
+      </div>
+    </div>
+
+    <!-- Platform Commission (10%) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Platform Revenue (10%)</span>
+          <div class="kpi-icon bg-success bg-opacity-10 text-success">
+            <i class="fa-solid fa-chart-line"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1 text-success">₹<%= (financialMetrics.platformCommission || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Total platform fee collected</span>
+      </div>
+    </div>
+
+    <!-- Host Payout Allocation (90%) -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Host Allocation (90%)</span>
+          <div class="kpi-icon bg-primary bg-opacity-10 text-primary">
+            <i class="fa-solid fa-wallet"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1 text-primary">₹<%= (financialMetrics.hostPayoutAllocation || 0).toLocaleString("en-IN") %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;">Net host payout entitlement</span>
+      </div>
+    </div>
+
+    <!-- Total Platform Listings -->
+    <div class="col-12 col-sm-6 col-lg-3">
+      <div class="kpi-card shadow-sm border h-100">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <span class="text-muted fw-semibold" style="font-size: 0.85rem;">Total Listings</span>
+          <div class="kpi-icon bg-info bg-opacity-10 text-info">
+            <i class="fa-solid fa-hotel"></i>
+          </div>
+        </div>
+        <h3 class="fw-bold mb-1" style="color: #222222;"><%= totalListings || 0 %></h3>
+        <span class="text-muted" style="font-size: 0.78rem;"><%= hostMetrics.totalHosts || 0 %> registered hosts</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. SECONDARY FINANCIAL & ROUTE LIFECYCLE SUMMARY -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">TOTAL BOOKINGS</span>
+        <strong class="fs-6 text-dark"><%= financialMetrics.totalBookings || 0 %> total</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">CONFIRMED STAYS</span>
+        <strong class="fs-6 text-success"><%= financialMetrics.confirmedBookings || 0 %> stays</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">CANCELLED STAYS</span>
+        <strong class="fs-6 text-muted"><%= financialMetrics.cancelledBookings || 0 %> stays</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">PROCESSED PAYOUTS</span>
+        <strong class="fs-6 text-primary">₹<%= (financialMetrics.processedPayouts || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">PENDING / HELD</span>
+        <strong class="fs-6 text-warning">₹<%= (financialMetrics.pendingPayouts || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg-2">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">FAILED TRANSFERS</span>
+        <strong class="fs-6 text-danger">₹<%= (financialMetrics.failedTransfers || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">REVERSED TRANSFERS</span>
+        <strong class="fs-6 text-secondary">₹<%= (financialMetrics.reversedTransfers || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">REFUNDED VOLUME</span>
+        <strong class="fs-6 text-secondary">₹<%= (financialMetrics.refundedVolume || 0).toLocaleString("en-IN") %></strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">ACTIVE ROUTE HOSTS</span>
+        <strong class="fs-6 text-success"><%= hostMetrics.activeRouteHosts || 0 %> active</strong>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="summary-pill shadow-sm">
+        <span class="d-block text-muted" style="font-size: 0.75rem; font-weight: 600;">PENDING / REJECTED HOSTS</span>
+        <strong class="fs-6 text-warning"><%= (hostMetrics.pendingRouteHosts || 0) + (hostMetrics.rejectedRouteHosts || 0) %> hosts</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. HOST ONBOARDING & CATEGORY DISTRIBUTION -->
+  <div class="row g-4 mb-4">
+    <!-- Category Distribution -->
+    <div class="col-12 col-lg-5">
+      <div class="card shadow-sm border rounded-4 h-100">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" style="color: #222222;">Listing Categories</h5>
+            <span class="badge bg-light text-muted border px-2 py-1"><%= totalListings %> Listings</span>
+          </div>
+
+          <div class="d-flex flex-column gap-3">
+            <% for (const cat of categoryDistribution) { %>
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                  <span class="category-bar-label"><%= cat.category %></span>
+                  <span class="text-muted small"><%= cat.count %> (<%= cat.percentage %>%)</span>
+                </div>
+                <div class="progress" style="height: 6px; background-color: #f1f3f5;">
+                  <div class="progress-bar" role="progressbar" style="width: <%= cat.percentage %>%; background-color: #fe424d;" aria-valuenow="<%= cat.percentage %>" aria-valuemin="0" aria-valuemax="100"></div>
+                </div>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host Onboarding Directory -->
+    <div class="col-12 col-lg-7">
+      <div class="card shadow-sm border rounded-4 h-100">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h5 class="fw-bold mb-0" style="color: #222222;">Host Directory &amp; Route Status</h5>
+            <span class="badge bg-light text-muted border px-2 py-1"><%= hostMetrics.totalHosts %> Hosts</span>
+          </div>
+
+          <% if (hostsDirectory && hostsDirectory.length > 0) { %>
+            <div class="table-responsive">
+              <table class="table table-custom table-hover align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Host</th>
+                    <th>Linked Route Account</th>
+                    <th class="text-center">Listings</th>
+                    <th class="text-end">Onboarding</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% for (const host of hostsDirectory) { %>
+                    <tr>
+                      <td>
+                        <strong class="d-block text-dark"><%= host.username %></strong>
+                        <span class="text-muted small"><%= host.email %></span>
+                      </td>
+                      <td>
+                        <% if (host.razorpay_account_id) { %>
+                          <span class="id-mono" title="Linked Razorpay Account ID"><%= host.razorpay_account_id %></span>
+                        <% } else { %>
+                          <span class="text-muted small">None</span>
+                        <% } %>
+                      </td>
+                      <td class="text-center">
+                        <span class="badge bg-light text-dark border"><%= host.listingCount %></span>
+                      </td>
+                      <td class="text-end">
+                        <% if (host.hostOnboardingStatus === "active") { %>
+                          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 badge-onboarding">Active</span>
+                        <% } else if (host.hostOnboardingStatus === "pending") { %>
+                          <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 badge-onboarding">Pending</span>
+                        <% } else if (host.hostOnboardingStatus === "rejected") { %>
+                          <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 badge-onboarding">Rejected</span>
+                        <% } else { %>
+                          <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 badge-onboarding">Not Started</span>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% } %>
+                </tbody>
+              </table>
+            </div>
+          <% } else { %>
+            <div class="text-center py-4 text-muted">
+              <i class="fa-solid fa-users fa-2x mb-2 text-muted"></i>
+              <p class="mb-0">No registered hosts found.</p>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. RECENT PLATFORM BOOKINGS TABLE -->
+  <div class="card shadow-sm border rounded-4 mb-4">
+    <div class="card-body p-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h5 class="fw-bold mb-1" style="color: #222222;">Recent Platform Bookings</h5>
+          <p class="text-muted small mb-0">Authoritative global booking transactions and settlement status ledger</p>
+        </div>
+        <span class="badge bg-light text-muted border px-3 py-2"><%= recentBookings.length %> Recent Records</span>
+      </div>
+
+      <% if (recentBookings && recentBookings.length > 0) { %>
+        <div class="table-responsive">
+          <table class="table table-custom table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Booking Details</th>
+                <th>Guest</th>
+                <th>Host</th>
+                <th>Dates</th>
+                <th class="text-end">Gross (100%)</th>
+                <th class="text-end">Commission (10%)</th>
+                <th class="text-end">Host Payout (90%)</th>
+                <th class="text-center">Payment</th>
+                <th class="text-center">Route Transfer</th>
+                <th class="text-center">Reconciliation</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% for (const b of recentBookings) { %>
+                <tr>
+                  <td>
+                    <strong class="d-block text-dark"><%= b.listingTitle %></strong>
+                    <span class="text-muted small d-block"><%= b.listingLocation %></span>
+                    <% if (b.razorpay_payment_id) { %>
+                      <span class="id-mono mt-1" title="Payment ID"><%= b.razorpay_payment_id %></span>
+                    <% } %>
+                  </td>
+                  <td>
+                    <span class="text-dark fw-medium d-block"><%= b.guestName %></span>
+                    <span class="text-muted small"><%= b.guestEmail %></span>
+                  </td>
+                  <td>
+                    <span class="text-dark fw-medium d-block"><%= b.hostName %></span>
+                    <span class="text-muted small"><%= b.hostEmail %></span>
+                  </td>
+                  <td>
+                    <% if (b.checkIn && b.checkOut) { %>
+                      <span class="d-block" style="font-size: 0.82rem;">
+                        <%= new Date(b.checkIn).toLocaleDateString("en-IN", { month: "short", day: "numeric" }) %> &ndash; <%= new Date(b.checkOut).toLocaleDateString("en-IN", { month: "short", day: "numeric", year: "numeric" }) %>
+                      </span>
+                    <% } else { %>
+                      <span class="text-muted small">&mdash;</span>
+                    <% } %>
+                  </td>
+                  <td class="text-end fw-bold text-dark">
+                    ₹<%= b.totalPrice.toLocaleString("en-IN") %>
+                  </td>
+                  <td class="text-end text-success fw-medium">
+                    ₹<%= b.platformCommission.toLocaleString("en-IN") %>
+                  </td>
+                  <td class="text-end text-primary fw-medium">
+                    ₹<%= b.hostPayout.toLocaleString("en-IN") %>
+                  </td>
+                  <td class="text-center">
+                    <% if (b.paymentStatus === "completed") { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">Completed</span>
+                    <% } else if (b.paymentStatus === "refunded") { %>
+                      <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1">Refunded</span>
+                    <% } else if (b.paymentStatus === "failed") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1">Failed</span>
+                    <% } else { %>
+                      <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">Pending</span>
+                    <% } %>
+                  </td>
+                  <td class="text-center">
+                    <% if (b.transferStatus === "processed") { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">Processed</span>
+                    <% } else if (b.transferStatus === "reversed") { %>
+                      <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-2 py-1">Reversed</span>
+                    <% } else if (b.transferStatus === "failed") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1" title="<%= b.transferFailureReason || 'Transfer failed' %>">Failed</span>
+                    <% } else { %>
+                      <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill px-2 py-1">Pending</span>
+                    <% } %>
+                  </td>
+                  <td class="text-center">
+                    <% if (b.payoutReconciliationStatus === "matched") { %>
+                      <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-1">Matched</span>
+                    <% } else if (b.payoutReconciliationStatus === "flagged") { %>
+                      <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 rounded-pill px-2 py-1">Flagged</span>
+                    <% } else { %>
+                      <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-2 py-1">Pending Sync</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } else { %>
+        <div class="text-center py-5 text-muted">
+          <i class="fa-solid fa-receipt fa-2x mb-2 text-muted"></i>
+          <p class="mb-0">No bookings recorded on the platform yet.</p>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+</div>

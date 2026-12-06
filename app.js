@@ -17,8 +17,13 @@ const {MongoStore} = require("connect-mongo");
 const flash = require("connect-flash");
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
+const helmet = require("helmet");
 const User = require("./models/user.js");
 const userRoutes = require("./routes/user.js");
+const webhookRoutes = require("./routes/webhook.js");
+const hostRoutes = require("./routes/host.js");
+const bookingRoutes = require("./routes/booking.js");
+const adminRoutes = require("./routes/admin.js");
 
 const dbUrl = process.env.ATLASDB_URI || "mongodb://localhost:27017/wanderlust";
 
@@ -34,7 +39,18 @@ async function main(){
  
 app.set("view engine","ejs");
 app.set("views",path.join(__dirname,"views"));
-app.use(express.json());
+
+// Helmet security headers (safe configuration preserving Mapbox, Razorpay, Bootstrap, FontAwesome, Cloudinary)
+app.use(helmet({
+    contentSecurityPolicy: false,
+    crossOriginEmbedderPolicy: false
+}));
+
+app.use(express.json({
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString();
+    }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(methodOverride("_method"));
 app.engine('ejs', ejsMate);
@@ -59,11 +75,12 @@ const sessionOptions = {
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: true,
-        cookie: {
-            expires: Date.now() + 1000 * 60 * 60 * 24 * 7, // 1 week
-            maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
-            httpOnly: true,
-        },
+    cookie: {
+        expires: Date.now() + 1000 * 60 * 60 * 24 * 7, // 1 week
+        maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production"
+    },
 }
 
  app.get("/",(req,res)=> {
@@ -97,6 +114,16 @@ app.get("/api/listings", (req, res, next) => {
     app.handle(req, res, next);
 });
 app.use("/listings/:id/reviews", reviewRoutes);
+app.use("/webhooks", webhookRoutes);
+app.use("/host", hostRoutes);
+app.use("/bookings", bookingRoutes);
+app.use("/admin", adminRoutes);
+app.get("/privacy", (req, res) => {
+    res.render("privacy");
+});
+app.get("/terms", (req, res) => {
+    res.render("terms");
+});
 app.use("/", userRoutes);
 
 app.use((req, res, next) => {
@@ -109,6 +136,7 @@ app.use((req, res, next) => {
     res.status(statusCode).render("error", { message, statusCode });
  });
 
-app.listen(8080,() =>{
-    console.log("Server is listening to port 8080");
+const PORT = process.env.PORT || 8080;
+app.listen(PORT, () => {
+    console.log(`Server is listening to port ${PORT}`);
 });

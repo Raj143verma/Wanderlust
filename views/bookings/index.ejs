@@ -1,0 +1,392 @@
+<% layout("/layouts/boilerplate") %>
+
+<style>
+  .trips-page-header {
+    background: #ffffff;
+    border-radius: 1rem;
+    padding: 1.75rem 2rem;
+  }
+  .trip-card {
+    background: #ffffff;
+    border-radius: 1rem;
+    border: 1px solid #ebebeb;
+    overflow: hidden;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .trip-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.06) !important;
+  }
+  .trip-img {
+    width: 100%;
+    height: 100%;
+    min-height: 190px;
+    object-fit: cover;
+  }
+  .trip-date-pill {
+    background: #f8f9fa;
+    border-radius: 8px;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #e9ecef;
+  }
+  .btn-brand-cancel {
+    background-color: #ffffff;
+    color: #dc3545;
+    border: 1px solid #dc3545;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .btn-brand-cancel:hover {
+    background-color: #dc3545;
+    color: #ffffff;
+  }
+  .section-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #222222;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  @media (max-width: 767.98px) {
+    .trip-img-container {
+      height: 180px;
+    }
+  }
+</style>
+
+<div class="container my-4">
+
+  <!-- PAGE HEADER -->
+  <div class="trips-page-header shadow-sm border mb-4">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+      <div>
+        <h2 class="fw-bold mb-1" style="color: #222222;">My Trips</h2>
+        <p class="text-muted mb-0">Manage your reservations, view upcoming stays, and track past travel history.</p>
+      </div>
+      <div>
+        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-6">
+          <i class="fa-solid fa-suitcase-rolling me-1 text-primary"></i> <%= totalBookings %> Total <%= totalBookings === 1 ? 'Trip' : 'Trips' %>
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <% if (totalBookings === 0) { %>
+    <!-- EMPTY STATE -->
+    <div class="card shadow-sm border rounded-4 text-center py-5 my-4">
+      <div class="card-body p-4">
+        <div class="mb-3 text-muted">
+          <i class="fa-solid fa-compass display-3 text-secondary opacity-50"></i>
+        </div>
+        <h4 class="fw-bold text-dark mb-2">You don't have any trips yet</h4>
+        <p class="text-muted mb-4 mx-auto" style="max-width: 480px;">
+          When you're ready to plan your next adventure, your confirmed reservations and itineraries will appear here.
+        </p>
+        <a href="/listings" class="btn btn-danger px-4 py-2 rounded-pill shadow-sm fw-semibold" style="background-color: #fe424d; border-color: #fe424d;">
+          <i class="fa-solid fa-magnifying-glass me-1"></i> Explore Stays
+        </a>
+      </div>
+    </div>
+  <% } else { %>
+
+    <!-- 1. ACTIVE / CURRENT TRIPS -->
+    <% if (activeTrips && activeTrips.length > 0) { %>
+      <div class="mb-5">
+        <div class="section-title mb-3">
+          <i class="fa-solid fa-circle-dot text-success"></i>
+          <span>Active Stay Right Now</span>
+        </div>
+        <div class="row g-3">
+          <% for (const b of activeTrips) { %>
+            <div class="col-12">
+              <div class="trip-card shadow-sm">
+                <div class="row g-0 align-items-stretch">
+                  <div class="col-12 col-md-4 col-lg-3 trip-img-container">
+                    <% if (b.listing && b.listing.image && b.listing.image.url) { %>
+                      <img src="<%= b.listing.image.url %>" class="trip-img" alt="<%= b.listing.title %>">
+                    <% } else { %>
+                      <div class="trip-img bg-light border-end d-flex align-items-center justify-content-center text-muted" style="min-height: 190px;">
+                        <i class="fa-solid fa-image fs-1"></i>
+                      </div>
+                    <% } %>
+                  </div>
+                  <div class="col-12 col-md-8 col-lg-9 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                          <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-3 py-1 mb-1">
+                            <i class="fa-solid fa-key me-1"></i> Currently Staying
+                          </span>
+                          <h4 class="fw-bold mb-1" style="color: #222222;">
+                            <%= b.listing ? b.listing.title : "Listing Unavailable" %>
+                          </h4>
+                          <p class="text-muted small mb-2">
+                            <i class="fa-solid fa-location-dot me-1 text-danger"></i>
+                            <%= b.listing ? `${b.listing.location}, ${b.listing.country}` : "Location details archived" %>
+                          </p>
+                        </div>
+                        <div class="text-end">
+                          <h4 class="fw-bold mb-0 text-dark">₹<%= (b.totalPrice || 0).toLocaleString("en-IN") %></h4>
+                          <small class="text-muted">Total Paid</small>
+                        </div>
+                      </div>
+
+                      <div class="row g-2 my-2">
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-IN</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.checkIn ? new Date(b.checkIn).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </strong>
+                          </div>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-OUT</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.checkOut ? new Date(b.checkOut).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </strong>
+                          </div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">GUESTS</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.guests || 1 %> <%= (b.guests == 1) ? "Guest" : "Guests" %>
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top mt-3">
+                      <div>
+                        <span class="badge bg-light text-muted border px-2 py-1" style="font-family: monospace; font-size: 0.78rem;">
+                          Ref: #<%= b._id.toString().slice(-6) %>
+                        </span>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <% if (b.listing) { %>
+                          <a href="/listings/<%= b.listing._id %>" class="btn btn-outline-dark btn-sm rounded-pill px-3 py-1 fw-semibold">
+                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Stay
+                          </a>
+                        <% } %>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- 2. UPCOMING TRIPS -->
+    <% if (upcomingTrips && upcomingTrips.length > 0) { %>
+      <div class="mb-5">
+        <div class="section-title mb-3">
+          <i class="fa-solid fa-calendar-check text-primary"></i>
+          <span>Upcoming Reservations (<%= upcomingTrips.length %>)</span>
+        </div>
+        <div class="row g-3">
+          <% for (const b of upcomingTrips) { %>
+            <div class="col-12">
+              <div class="trip-card shadow-sm">
+                <div class="row g-0 align-items-stretch">
+                  <div class="col-12 col-md-4 col-lg-3 trip-img-container">
+                    <% if (b.listing && b.listing.image && b.listing.image.url) { %>
+                      <img src="<%= b.listing.image.url %>" class="trip-img" alt="<%= b.listing.title %>">
+                    <% } else { %>
+                      <div class="trip-img bg-light border-end d-flex align-items-center justify-content-center text-muted" style="min-height: 190px;">
+                        <i class="fa-solid fa-image fs-1"></i>
+                      </div>
+                    <% } %>
+                  </div>
+                  <div class="col-12 col-md-8 col-lg-9 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                          <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1 mb-1">
+                            <i class="fa-solid fa-clock me-1"></i> Confirmed & Upcoming
+                          </span>
+                          <h4 class="fw-bold mb-1" style="color: #222222;">
+                            <%= b.listing ? b.listing.title : "Listing Unavailable" %>
+                          </h4>
+                          <p class="text-muted small mb-2">
+                            <i class="fa-solid fa-location-dot me-1 text-danger"></i>
+                            <%= b.listing ? `${b.listing.location}, ${b.listing.country}` : "Location details archived" %>
+                          </p>
+                        </div>
+                        <div class="text-end">
+                          <h4 class="fw-bold mb-0 text-dark">₹<%= (b.totalPrice || 0).toLocaleString("en-IN") %></h4>
+                          <small class="text-muted">Total Paid</small>
+                        </div>
+                      </div>
+
+                      <div class="row g-2 my-2">
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-IN</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.checkIn ? new Date(b.checkIn).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </strong>
+                          </div>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-OUT</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.checkOut ? new Date(b.checkOut).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </strong>
+                          </div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">GUESTS</small>
+                            <strong class="text-dark" style="font-size: 0.88rem;">
+                              <%= b.guests || 1 %> <%= (b.guests == 1) ? "Guest" : "Guests" %>
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top mt-3">
+                      <div>
+                        <span class="badge bg-light text-muted border px-2 py-1" style="font-family: monospace; font-size: 0.78rem;">
+                          Ref: #<%= b._id.toString().slice(-6) %>
+                        </span>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <% if (b.listing) { %>
+                          <a href="/listings/<%= b.listing._id %>" class="btn btn-outline-dark btn-sm rounded-pill px-3 py-1 fw-semibold">
+                            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> View Stay
+                          </a>
+                          <form action="/listings/<%= b.listing._id %>/book?_method=DELETE" method="POST" class="m-0 p-0" onsubmit="return confirm('Are you sure you want to cancel this booking? A full refund will be processed to your original payment method.');">
+                            <button type="submit" class="btn btn-brand-cancel btn-sm rounded-pill px-3 py-1">
+                              <i class="fa-solid fa-ban me-1"></i> Cancel Booking
+                            </button>
+                          </form>
+                        <% } %>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- 3. PAST & CANCELLED TRIPS -->
+    <% if (pastTrips && pastTrips.length > 0) { %>
+      <div class="mb-5">
+        <div class="section-title mb-3">
+          <i class="fa-solid fa-clock-rotate-left text-muted"></i>
+          <span>Past Stays & History (<%= pastTrips.length %>)</span>
+        </div>
+        <div class="row g-3">
+          <% for (const b of pastTrips) { %>
+            <div class="col-12">
+              <div class="trip-card shadow-sm" style="background: #fafafa;">
+                <div class="row g-0 align-items-stretch">
+                  <div class="col-12 col-md-4 col-lg-3 trip-img-container opacity-75">
+                    <% if (b.listing && b.listing.image && b.listing.image.url) { %>
+                      <img src="<%= b.listing.image.url %>" class="trip-img" alt="<%= b.listing.title %>">
+                    <% } else { %>
+                      <div class="trip-img bg-light border-end d-flex align-items-center justify-content-center text-muted" style="min-height: 190px;">
+                        <i class="fa-solid fa-image fs-1"></i>
+                      </div>
+                    <% } %>
+                  </div>
+                  <div class="col-12 col-md-8 col-lg-9 p-4 d-flex flex-column justify-content-between">
+                    <div>
+                      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                          <% if (b.bookingStatus === "cancelled" || b.paymentStatus === "refunded") { %>
+                            <span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 rounded-pill px-3 py-1 mb-1">
+                              <i class="fa-solid fa-ban me-1"></i> Cancelled & Refunded
+                            </span>
+                          <% } else { %>
+                            <span class="badge bg-light text-muted border rounded-pill px-3 py-1 mb-1">
+                              <i class="fa-solid fa-circle-check me-1 text-success"></i> Stay Completed
+                            </span>
+                          <% } %>
+                          <h4 class="fw-bold mb-1 text-dark">
+                            <%= b.listing ? b.listing.title : "Listing Unavailable" %>
+                          </h4>
+                          <p class="text-muted small mb-2">
+                            <i class="fa-solid fa-location-dot me-1 text-secondary"></i>
+                            <%= b.listing ? `${b.listing.location}, ${b.listing.country}` : "Location details archived" %>
+                          </p>
+                        </div>
+                        <div class="text-end">
+                          <h4 class="fw-bold mb-0 text-muted">₹<%= (b.totalPrice || 0).toLocaleString("en-IN") %></h4>
+                          <small class="text-muted">
+                            <%= b.paymentStatus === 'refunded' ? 'Refunded' : 'Total' %>
+                          </small>
+                        </div>
+                      </div>
+
+                      <div class="row g-2 my-2">
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-IN</small>
+                            <span class="text-muted" style="font-size: 0.88rem;">
+                              <%= b.checkIn ? new Date(b.checkIn).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="col-6 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">CHECK-OUT</small>
+                            <span class="text-muted" style="font-size: 0.88rem;">
+                              <%= b.checkOut ? new Date(b.checkOut).toLocaleDateString("en-IN", { month: 'short', day: 'numeric', year: 'numeric' }) : "—" %>
+                            </span>
+                          </div>
+                        </div>
+                        <div class="col-12 col-sm-4">
+                          <div class="trip-date-pill">
+                            <small class="text-muted d-block" style="font-size: 0.72rem; font-weight: 700;">GUESTS</small>
+                            <span class="text-muted" style="font-size: 0.88rem;">
+                              <%= b.guests || 1 %> <%= (b.guests == 1) ? "Guest" : "Guests" %>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pt-3 border-top mt-3">
+                      <div>
+                        <span class="badge bg-light text-muted border px-2 py-1" style="font-family: monospace; font-size: 0.78rem;">
+                          Ref: #<%= b._id.toString().slice(-6) %>
+                        </span>
+                        <% if (b.refundedAt) { %>
+                          <span class="text-muted small ms-2" style="font-size: 0.75rem;">
+                            Refunded on <%= new Date(b.refundedAt).toLocaleDateString("en-IN") %>
+                          </span>
+                        <% } %>
+                      </div>
+                      <div class="d-flex align-items-center gap-2">
+                        <% if (b.listing) { %>
+                          <a href="/listings/<%= b.listing._id %>" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1">
+                            <i class="fa-solid fa-arrow-rotate-right me-1"></i> Book Again
+                          </a>
+                        <% } %>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+
+  <% } %>
+
+</div>

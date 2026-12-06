@@ -5,7 +5,7 @@ module.exports.renderSignupForm = (req, res) => {
     res.render("users/signup.ejs");
 };
 
-module.exports.signup = async (req, res) => {
+module.exports.signup = async (req, res, next) => {
     try {
         let { email, username, password } = req.body;
         const newuser = new User({ email, username });
@@ -15,7 +15,7 @@ module.exports.signup = async (req, res) => {
             if (err) {
                 return next(err);
             }
-          req.flash("success", "Welcome to Wanderlust!");
+          req.flash("success", "Welcome to StayGenie!");
           res.redirect("/listings");
 
         });
@@ -37,7 +37,7 @@ module.exports.login = async (req, res) => {
     res.redirect(redirectUrl);
  };
 
- module.exports.logout = (req, res) => {
+ module.exports.logout = (req, res, next) => {
     req.logout(function(err) {
         if (err) {
          return next(err); }

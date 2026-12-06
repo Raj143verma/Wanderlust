@@ -38,32 +38,6 @@
       align-items: center;
     }
 
-    @media (max-width: 768px) {
-      #filters {
-        justify-content: center;
-        gap: 1rem;
-      }
-
-      .filter {
-        flex: 0 1 calc(50% - 1rem);
-        margin-right: 0;
-        margin-top: 1rem;
-        padding: 0.8rem 0.75rem;
-      }
-
-      .filter p {
-        font-size: 0.9rem;
-        margin-top: 0.35rem;
-      }
-
-      .tax-toggle {
-        margin-left: 0;
-        width: 100%;
-        justify-content: center;
-        padding: 0.85rem 1rem;
-      }
-    }
-
   </style>
 <div id="filters">
   <div class="filter">
@@ -113,24 +87,55 @@
 </div>
   </div>
 </div>
-<div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4">
-<% for (let listing of allListings) { %>
-  <a href="/listings/<%= listing?._id %>" class="listing-link col">
-<div class="card  listing-card" >
-  <img src="<%= listing.image.url %>" class="card-img-top" alt="listing_image" style="height: 20rem; object-fit: cover;">
 
-   <div class="card-img-overlay"></div>
-  <div class="card-body">
-    <p class="card-text">
-      <%= listing?.title  %> <br />
-        &#8377;<%= listing?.price?.toLocaleString("en-IN")  %> /night
-        <i class="tax-info">&nbsp; &nbsp;+18% Gst</i>
-    </p>
+<% if (typeof searchQuery !== "undefined" && searchQuery) { %>
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 mt-3 px-1">
+    <h5 class="text-muted mb-0">Search results for "<strong class="text-dark"><%= searchQuery %></strong>"</h5>
+    <a href="/listings" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+      <i class="fa-solid fa-xmark me-1"></i> Clear Search
+    </a>
   </div>
-</div>
-</a>
 <% } %>
-</div>
+
+<% if (!allListings || allListings.length === 0) { %>
+  <div class="card shadow-sm border rounded-4 text-center py-5 my-4">
+    <div class="card-body p-4">
+      <div class="mb-3 text-muted">
+        <i class="fa-solid fa-compass display-4 text-secondary opacity-50"></i>
+      </div>
+      <h4 class="fw-bold text-dark mb-2">No stays found</h4>
+      <p class="text-muted mb-4 mx-auto" style="max-width: 480px;">
+        <% if (typeof searchQuery !== "undefined" && searchQuery) { %>
+          We couldn't find any listings matching "<strong><%= searchQuery %></strong>". Try different keywords or browse all destinations.
+        <% } else { %>
+          No listings available in this category yet. Explore other categories or check back soon.
+        <% } %>
+      </p>
+      <a href="/listings" class="btn btn-danger px-4 py-2 rounded-pill shadow-sm fw-semibold" style="background-color: #fe424d; border-color: #fe424d;">
+        <i class="fa-solid fa-magnifying-glass me-1"></i> Browse All Stays
+      </a>
+    </div>
+  </div>
+<% } else { %>
+  <div class="row row-cols-lg-3 row-cols-md-2 row-cols-sm-1 g-4">
+  <% for (let listing of allListings) { %>
+    <a href="/listings/<%= listing?._id %>" class="listing-link col">
+  <div class="card  listing-card" >
+    <img src="<%= (listing.image && listing.image.url) ? listing.image.url : '/images/placeholder.svg' %>" onerror="this.onerror=null;this.src='/images/placeholder.svg';" class="card-img-top" alt="listing_image" style="height: 20rem; object-fit: cover;">
+
+     <div class="card-img-overlay"></div>
+    <div class="card-body">
+      <p class="card-text">
+        <%= listing?.title  %> <br />
+          &#8377;<%= listing?.price?.toLocaleString("en-IN")  %> /night
+          <i class="tax-info">&nbsp; &nbsp;+18% Gst</i>
+      </p>
+    </div>
+  </div>
+  </a>
+  <% } %>
+  </div>
+<% } %>
 
 <script>
   let taxToggle = document.getElementById('switchCheckDefault');

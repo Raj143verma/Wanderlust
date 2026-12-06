@@ -38,10 +38,21 @@
         <div class="invalid-feedback">Country name should be valid. </div>
       </div>
       </div>
-      <div class="mb-3">
-        <label for="location" class="form-label">Location</label>
-        <input name="listing[location]" id="location" value="<%= listing.location %>" type="text" class="form-control" required />
-        <div class="invalid-feedback">Please  enter a valid location. </div>
+      <div class="row">
+        <div class="mb-3 col-md-6">
+          <label for="location" class="form-label">Location</label>
+          <input name="listing[location]" id="location" value="<%= listing.location %>" type="text" class="form-control" required />
+          <div class="invalid-feedback">Please  enter a valid location. </div>
+        </div>
+        <div class="mb-3 col-md-6">
+          <label for="category" class="form-label">Category</label>
+          <select name="listing[category]" id="category" class="form-select" required>
+            <% const categories = ['Trending', 'Rooms', 'Iconic Cities', 'Mountains', 'Beach', 'Castles', 'Artic', 'Camping', 'Farmland', 'Domes']; %>
+            <% for (let cat of categories) { %>
+              <option value="<%= cat %>" <%= listing.category === cat ? 'selected' : '' %>><%= cat %></option>
+            <% } %>
+          </select>
+        </div>
       </div>
       <br /><br />
       <button  class="btn btn-dark edit-btn mt-3">Edit</button>

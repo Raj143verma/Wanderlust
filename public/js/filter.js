@@ -15,8 +15,21 @@ filterButtons.forEach(button => {
         // Show loading
         listingsGrid.innerHTML = '<p style="width: 100%; text-align: center; grid-column: 1 / -1;">Loading...</p>';
         
+        // Preserve active search query if present
+        const urlParams = new URLSearchParams(window.location.search);
+        const activeQuery = urlParams.get('q');
+        const apiUrl = new URL('/api/listings', window.location.origin);
+        apiUrl.searchParams.set('category', buttonText);
+        if (activeQuery && activeQuery.trim().length > 0) {
+          apiUrl.searchParams.set('q', activeQuery.trim());
+        }
+
+        // Highlight active filter
+        filterButtons.forEach(btn => btn.style.opacity = '0.7');
+        button.style.opacity = '1';
+
         // Fetch listings by category
-        const response = await fetch(`/api/listings?category=${encodeURIComponent(buttonText)}`);
+        const response = await fetch(apiUrl.toString());
         const result = await response.json();
         
         if (result.success && result.data.length > 0) {
@@ -32,12 +45,14 @@ filterButtons.forEach(button => {
             // Rebuild exactly identically as the server rendered cards 
             // So Button Design/UI remains exactly the same!
             
-            let imageUrl = listing.image?.url || listing.image || '';
+            let imageUrl = (listing.image && typeof listing.image === 'object' && listing.image.url)
+              ? listing.image.url
+              : (typeof listing.image === 'string' && listing.image.trim() !== '' ? listing.image : '/images/placeholder.svg');
             let price = listing.price ? listing.price.toLocaleString("en-IN") : 'N/A';
             
             cardLink.innerHTML = `
                 <div class="card listing-card" >
-                  <img src="${imageUrl}" class="card-img-top" alt="listing_image" style="height: 20rem; object-fit: cover;">
+                  <img src="${imageUrl}" onerror="this.onerror=null;this.src='/images/placeholder.svg';" class="card-img-top" alt="listing_image" style="height: 20rem; object-fit: cover;">
                    <div class="card-img-overlay"></div>
                   <div class="card-body">
                     <p class="card-text">
